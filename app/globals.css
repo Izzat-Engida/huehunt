@@ -1,26 +1,126 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-instrument), ui-sans-serif, system-ui, sans-serif;
+  --font-logo: var(--font-funnel), var(--font-instrument), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+@theme {
+  --color-night-0: #010208;
+  --color-night-1: #030820;
+  --color-night-2: #0a1636;
+  --color-hill-back: #070e26;
+  --color-hill-front: #02040d;
+  --color-gold: #f5d98b;
+  --color-ink: #0a1435;
+  --color-mist: #b9c4e6;
+  --color-haze: #9eabd3;
+  --color-panel: #0b1430;
+  --color-gold-hover: #f9e4a8;
+  --color-error: #ffb3c0;
+  /* Hairlines: panels are separated by tone and these, never by shadows. */
+  --color-line: rgba(201, 211, 240, 0.14);
+  --color-line-strong: rgba(201, 211, 240, 0.45);
+  --color-lime: #dafa9c;
+}
+
+:root {
+  /* Motion tokens (from the animate skill; do not invent new curves) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  /* easeInOutSine (easings.net), for slow, organic loops */
+  --ease-sine: cubic-bezier(0.37, 0, 0.63, 1);
+
+  /* Height of the hill strip at the bottom of every page. */
+  --hills-h: clamp(150px, 18vw, 260px);
+
+  color-scheme: dark;
+}
+
+html {
+  background: var(--color-night-0);
+  -webkit-tap-highlight-color: transparent;
+  text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  color: #fff;
+  font-family: var(--font-sans);
+}
+
+/* Browser surfaces carry the palette too. */
+::selection {
+  background: rgba(245, 217, 139, 0.32);
+  color: #fff;
+}
+html {
+  caret-color: var(--color-gold);
+  scrollbar-color: #2e3b6b var(--color-night-0);
+}
+
+/* One visible focus ring for everything interactive. */
+:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 3px;
+}
+
+/* ───────────── Sky ───────────── */
+
+.star-twinkle {
+  animation: twinkle var(--dur, 3.6s) var(--ease-sine) var(--delay, 0s) infinite alternate;
+}
+
+.sparkle-twinkle {
+  animation: sparkle var(--dur, 4.2s) var(--ease-sine) var(--delay, 0s) infinite alternate;
+}
+
+@keyframes twinkle {
+  from { opacity: var(--lo, 0.25); }
+  to { opacity: var(--hi, 1); }
+}
+
+@keyframes sparkle {
+  from { opacity: 0.35; transform: scale(0.72) rotate(0deg); }
+  to { opacity: 1; transform: scale(1) rotate(12deg); }
+}
+
+/* ───────────── Drop zone ───────────── */
+
+/* The app window doubles as the drop target: it outlines in gold while a
+   file is dragged anywhere over the page. */
+.app-window {
+  transition: border-color 160ms ease;
+}
+.app-window[data-over="true"] {
+  border-color: var(--color-gold);
+}
+.drop-hint {
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+.app-window[data-over="true"] .drop-hint {
+  opacity: 1;
+}
+
+.btn-press {
+  transition:
+    transform 140ms var(--ease-out),
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+.btn-press:active {
+  transform: scale(0.97);
+}
+
+/* ───────────── Reduced motion ───────────── */
+
+@media (prefers-reduced-motion: reduce) {
+  .star-twinkle,
+  .sparkle-twinkle {
+    animation: none;
+  }
+  .btn-press:active {
+    transform: none;
+  }
 }

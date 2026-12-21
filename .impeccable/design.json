@@ -1,0 +1,84 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-21T12:00:00Z",
+  "title": "Design System: Hue Hunt",
+  "extensions": {
+    "colorMeta": {
+      "lamp-gold": { "role": "primary", "displayName": "Lamp Gold", "canonical": "#F5D98B", "tonalRamp": ["#3D3112", "#5E4C1D", "#866D2C", "#B0913F", "#D4B565", "#F5D98B", "#F9E4A8", "#FDF5DE"] },
+      "logo-lime": { "role": "secondary", "displayName": "Logo Lime", "canonical": "#DAFA9C", "tonalRamp": ["#2E3A14", "#46581F", "#62792E", "#829D44", "#A8C76A", "#DAFA9C", "#E8FCC0", "#F6FEE6"] },
+      "panel": { "role": "neutral", "displayName": "Panel Navy", "canonical": "#0B1430", "tonalRamp": ["#010208", "#030820", "#070E26", "#0B1430", "#0A1636", "#1A2550", "#2E3B6B", "#4A5888"] },
+      "mist": { "role": "neutral", "displayName": "Mist", "canonical": "#B9C4E6", "tonalRamp": ["#2A3352", "#3E4A72", "#56638F", "#7380AB", "#949FC8", "#B9C4E6", "#D3DBF1", "#EEF1FA"] },
+      "haze": { "role": "neutral", "displayName": "Haze", "canonical": "#9EABD3" },
+      "starlight": { "role": "neutral", "displayName": "Starlight", "canonical": "#FFFFFF" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The one hero headline per screen." },
+      "value": { "displayName": "Value", "purpose": "Every copyable colour value, file name or literal." },
+      "logo": { "displayName": "Logo", "purpose": "The Hue Hunt wordmark only." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Press feedback and entrances." },
+      { "name": "ease-in-out", "value": "cubic-bezier(0.77, 0, 0.175, 1)", "purpose": "Elements moving on screen." },
+      { "name": "ease-sine", "value": "cubic-bezier(0.37, 0, 0.63, 1)", "purpose": "Slow star twinkle loops." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one gold action per screen.",
+      "html": "<button class=\"ds-btn-primary\">Choose a photo</button>",
+      "css": ".ds-btn-primary { background: #F5D98B; color: #0A1435; height: 48px; padding: 0 26px; border: 0; border-radius: 10px; font: 600 15px 'Instrument Sans', system-ui, sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.23,1,0.32,1), background-color 160ms ease; } .ds-btn-primary:hover { background: #F9E4A8; } .ds-btn-primary:active { transform: scale(0.97); } .ds-btn-primary:focus-visible { outline: 2px solid #F5D98B; outline-offset: 3px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined companion to the primary action.",
+      "html": "<button class=\"ds-btn-secondary\">Take a photo</button>",
+      "css": ".ds-btn-secondary { background: transparent; color: #FFFFFF; height: 48px; padding: 0 26px; border: 1px solid rgba(201,211,240,0.45); border-radius: 10px; font: 600 15px 'Instrument Sans', system-ui, sans-serif; cursor: pointer; transition: transform 140ms cubic-bezier(0.23,1,0.32,1), background-color 160ms ease, border-color 160ms ease; } .ds-btn-secondary:hover { border-color: #FFFFFF; background: rgba(255,255,255,0.05); } .ds-btn-secondary:active { transform: scale(0.97); } .ds-btn-secondary:focus-visible { outline: 2px solid #F5D98B; outline-offset: 3px; }"
+    },
+    {
+      "name": "Install Button",
+      "kind": "button",
+      "refersTo": "button-install",
+      "description": "Header action, shown only when the browser offers install.",
+      "html": "<button class=\"ds-btn-install\">Install app</button>",
+      "css": ".ds-btn-install { background: transparent; color: #F5D98B; height: 44px; padding: 0 18px; border: 1px solid rgba(245,217,139,0.7); border-radius: 10px; font: 600 14px 'Instrument Sans', system-ui, sans-serif; cursor: pointer; transition: background-color 160ms ease, border-color 160ms ease; } .ds-btn-install:hover { border-color: #F5D98B; background: rgba(245,217,139,0.1); } .ds-btn-install:focus-visible { outline: 2px solid #F5D98B; outline-offset: 3px; }"
+    },
+    {
+      "name": "Swatch",
+      "kind": "custom",
+      "refersTo": "swatch",
+      "description": "A colour with its name and value; never colour alone.",
+      "html": "<div class=\"ds-swatch\"><span class=\"ds-swatch-chip\" style=\"background:#F17531\"></span><span class=\"ds-swatch-name\">Sea Nettle</span><span class=\"ds-swatch-val\">#F17531 · 18%</span></div>",
+      "css": ".ds-swatch { display: flex; flex-direction: column; gap: 8px; width: 120px; background: #0B1430; padding: 12px; border-radius: 10px; } .ds-swatch-chip { display: block; height: 120px; border-radius: 8px; } .ds-swatch-name { font: 600 14px 'Instrument Sans', system-ui, sans-serif; color: #FFFFFF; } .ds-swatch-val { font: 500 12px 'DM Mono', monospace; color: #B9C4E6; }"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Logo left, mist links and Install right.",
+      "html": "<nav class=\"ds-nav\"><span class=\"ds-logo\"><span class=\"ds-mark\"><i style=\"background:#DAFA9C\"></i><i style=\"background:#fff\"></i><i style=\"background:#5C5C5C\"></i><i style=\"background:#5C5C5C\"></i><i style=\"background:#DAFA9C\"></i><i style=\"background:#fff\"></i></span>Hue Hunt</span><a class=\"ds-link\" href=\"#\">How it works</a><a class=\"ds-link\" href=\"#\">My palettes</a></nav>",
+      "css": ".ds-nav { display: flex; align-items: center; gap: 8px; background: #030820; padding: 16px 24px; } .ds-logo { display: flex; align-items: center; gap: 10px; margin-right: auto; color: #fff; font: 500 22px 'Funnel Display', sans-serif; letter-spacing: -0.02em; } .ds-mark { display: grid; grid-template-columns: repeat(3, 8px); gap: 3px; } .ds-mark i { width: 8px; height: 8px; border-radius: 2px; } .ds-link { color: #B9C4E6; text-decoration: none; font: 500 15px 'Instrument Sans', sans-serif; padding: 12px 14px; transition: color 150ms ease; } .ds-link:hover { color: #fff; } .ds-link:focus-visible { outline: 2px solid #F5D98B; outline-offset: 3px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Night Darkroom",
+    "overview": "Hue Hunt is a dark, quiet room built for one job: showing the colors of a photo. The sky, hills and stars are deep, low-saturation navy so the photo and its swatches are the brightest things on screen. The tool on top is crisp and precise: mono values, tight corners, tonal panels, no shadows.",
+    "keyCharacteristics": ["Deep navy gradient sky with sparse stars and two dark hills, on every screen.", "The photo and its palette are the only saturated color; chrome is navy, white and mist.", "One gold action per screen; lime appears only in the logo.", "Tight corners (8–14px), mono values, hairline borders.", "Flat tonal layering; no drop shadows."],
+    "rules": [
+      { "name": "The Photo Is Brighter Rule", "body": "No interface color may be more saturated than the swatches it frames.", "section": "colors" },
+      { "name": "The One Lamp Rule", "body": "Lamp Gold marks one action per screen (plus Install and focus).", "section": "colors" },
+      { "name": "The Mono Means Copyable Rule", "body": "Anything set in DM Mono is a value the user can copy or a literal.", "section": "typography" },
+      { "name": "The Tone Not Shadow Rule", "body": "To lift a surface, make it a step lighter navy and give it a hairline. Never add a box-shadow.", "section": "elevation" }
+    ],
+    "dos": ["Do keep the night sky, stars and both hills behind every screen.", "Do show every colour with its name and values in text.", "Do use DM Mono for every HEX / RGB / HSL value and percentage.", "Do keep one Lamp Gold action per screen."],
+    "donts": ["Don't use pill-shaped buttons; corners are 10px.", "Don't add box-shadows or glows to panels or buttons.", "Don't use lime outside the logo mark.", "Don't let stars sit behind headline or body text.", "Don't add a mascot or character illustration."]
+  }
+}
