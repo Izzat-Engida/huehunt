@@ -16,11 +16,12 @@ import { HuntProvider, useHunt } from "@/lib/store";
  */
 const SAMPLE: PaletteColor[] = (
   [
-    ["#AAC4EB", "Sky High", 64],
-    ["#F17531", "Sea Nettle", 18],
-    ["#882D0E", "Red Shade Wash", 9],
-    ["#AF390E", "Azshara Vein", 7],
-    ["#BAADB0", "Heather Bay", 2],
+    ["#AAC7F1", "Sky High", 41],
+    ["#F17531", "Sea Nettle", 19],
+    ["#B9C6DE", "Purpletini", 15],
+    ["#94B2E3", "Blue Skies Today", 9],
+    ["#AA380E", "Burnt Sienna", 9],
+    ["#842B0E", "Caponata", 7],
   ] as const
 ).map(([hex, name, percentage]) => ({ ...describe(hexToRgb(hex)), name, percentage }));
 

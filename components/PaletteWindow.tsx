@@ -144,7 +144,7 @@ export default function PaletteWindow({ label, image, colors, dragging, nameColo
                           copy(c.hex, `${c.name}, ${c.hex}`);
                         }}
                         aria-pressed={i === selected}
-                        aria-label={`${c.name}, ${c.hex}${c.picked ? ", picked" : `, ${c.percentage}% of the palette`}. Copy HEX and show values`}
+                        aria-label={`${c.name}, ${c.hex}${c.picked ? ", picked" : `, ${c.percentage}% of the image`}. Copy HEX and show values`}
                         className="group flex w-full flex-col gap-2 rounded-[10px] text-left"
                       >
                         <span

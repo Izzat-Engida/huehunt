@@ -4,10 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint",
-    "test": "vitest run"
+    "build": "next build && node scripts/build-sw.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "lint": "eslint"
   },
   "dependencies": {
     "color-name-list": "^14.86.0",

@@ -51,7 +51,7 @@ export default function Palette({
                 </span>
                 <span className="w-10 text-right font-mono text-[13px] font-medium text-mist">
                   <span className="sr-only">Covers </span>
-                  {c.percentage}%<span className="sr-only"> of the palette</span>
+                  {c.percentage}%<span className="sr-only"> of the image</span>
                 </span>
               </div>
             )}

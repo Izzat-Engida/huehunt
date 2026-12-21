@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Mono, Funnel_Display, Instrument_Sans } from "next/font/google";
+import ServiceWorker from "@/components/ServiceWorker";
 import Sky, { Hills } from "@/components/Sky";
 import "./globals.css";
 
@@ -29,6 +30,8 @@ export const metadata: Metadata = {
   description:
     "Take a photo or choose an image and get its six main colors, each named, with HEX, RGB and HSL ready to copy. Runs on your device; nothing is uploaded.",
   applicationName: "Hue Hunt",
+  appleWebApp: { capable: true, title: "Hue Hunt", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
@@ -47,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
           <Hills />
         </div>
+        <ServiceWorker />
       </body>
     </html>
   );

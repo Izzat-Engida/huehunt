@@ -132,6 +132,19 @@ describe("extractPalette", () => {
     for (let i = 1; i < pal.length; i++) expect(pal[i - 1].percentage).toBeGreaterThanOrEqual(pal[i].percentage);
   });
 
+  it("keeps a small but distinct accent (a red spot in a green field)", () => {
+    const pal = extractPalette(concat(solid(9800, [40, 130, 50]), solid(200, [220, 20, 30])));
+    expect(pal.map((c) => c.hex)).toEqual(["#288232", "#DC141E"]);
+    expect(pal.map((c) => c.percentage)).toEqual([98, 2]);
+  });
+
+  it("folds small in-between blends into their nearest colour", () => {
+    // Red and white halves with a 2% band of pink where they meet (anti-aliasing).
+    const pal = extractPalette(concat(solid(4900, [237, 51, 52]), solid(4900, [235, 235, 238]), solid(200, [236, 150, 152])));
+    expect(pal).toHaveLength(2);
+    expect(pal.reduce((s, c) => s + c.percentage, 0)).toBe(100);
+  });
+
   it("reports isLight from relative luminance", () => {
     expect(extractPalette(solid(100, [255, 255, 255]))[0].isLight).toBe(true);
     expect(extractPalette(solid(100, [20, 20, 60]))[0].isLight).toBe(false);

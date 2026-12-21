@@ -168,8 +168,12 @@ export type ExtractOptions = {
   tolerance?: number;
   /** Merge clusters closer than this (CIEDE2000). */
   mergeBelow?: number;
-  /** Drop clusters with less than this share of pixels (0–1). */
+  /** Clusters with at least this share of pixels (0–1) are always kept. */
   minShare?: number;
+  /** A smaller cluster is kept as an accent only if it is at least this far (ΔE00) from every larger one. */
+  accentDistance?: number;
+  /** Below this share (0–1) a cluster is never kept. */
+  floorShare?: number;
   /** How many colours to keep at most. */
   keep?: number;
   /** Pixels with alpha below this are skipped. */
@@ -180,17 +184,24 @@ export type ExtractOptions = {
 };
 
 /**
- * The main colours of an image from RGBA pixels. k-means++ (seeded) in Lab,
- * merge near-identical clusters, drop tiny ones, keep the largest few.
+ * The main colours of an image from RGBA pixels:
+ * 1. k-means++ (seeded, k = 10) in Lab;
+ * 2. merge clusters closer than ΔE00 5 (people can't tell them apart at a glance);
+ * 3. keep every cluster of 3%+, plus smaller ones that are true accents (ΔE00 ≥ 20
+ *    from every larger colour and not a blend between two of them);
+ * 4. fold the rest into their nearest kept colour, keep at most 6.
+ * Percentages are shares of the whole (opaque) image and sum to 100.
  * Returns colours without names, largest share first.
  */
 export function extractPalette(pixels: Uint8ClampedArray, opts: ExtractOptions = {}): Omit<PaletteColor, "name">[] {
   const {
-    k = 8,
+    k = 10,
     maxIterations = 20,
     tolerance = 0.5,
-    mergeBelow = 8,
-    minShare = 0.015,
+    mergeBelow = 5,
+    minShare = 0.03,
+    accentDistance = 20,
+    floorShare = 0.005,
     keep = 6,
     minAlpha = 125,
     seed = 0x5eed,
@@ -310,16 +321,53 @@ export function extractPalette(pixels: Uint8ClampedArray, opts: ExtractOptions =
   }
   onProgress?.(90);
 
-  // Drop tiny clusters, keep the largest few.
-  groups = groups
-    .filter((g) => g.count / n >= minShare)
-    .sort((x, y) => y.count - x.count)
-    .slice(0, keep);
-  if (groups.length === 0) throw new NoOpaquePixelsError();
+  // Choose what to keep: every cluster of minShare or more, plus small clusters
+  // that are true accents (far from every larger colour). Small clusters that
+  // are not (blends at edges, noise) are folded into their nearest kept colour,
+  // so percentages stay shares of the whole image.
+  groups.sort((x, y) => y.count - x.count);
+  const major = groups.filter((g) => g.count / n >= minShare);
+  // A blend: the colour sits on the straight sRGB line between two larger colours
+  // (that's what anti-aliased edges and soft transitions produce).
+  const isBlend = (g: Group) => {
+    const larger = groups.filter((o) => o.count > g.count);
+    for (let i = 0; i < larger.length; i++)
+      for (let j = i + 1; j < larger.length; j++) {
+        const a = larger[i], b = larger[j];
+        const ab = [b.r - a.r, b.g - a.g, b.b - a.b], ag = [g.r - a.r, g.g - a.g, g.b - a.b];
+        const len2 = ab[0] ** 2 + ab[1] ** 2 + ab[2] ** 2;
+        if (len2 === 0) continue;
+        const t = (ab[0] * ag[0] + ab[1] * ag[1] + ab[2] * ag[2]) / len2;
+        if (t <= 0.05 || t >= 0.95) continue;
+        const off = Math.hypot(ag[0] - t * ab[0], ag[1] - t * ab[1], ag[2] - t * ab[2]);
+        if (off < 14) return true;
+      }
+    return false;
+  };
+  const accents = groups.filter(
+    (g) =>
+      g.count / n < minShare &&
+      g.count / n >= floorShare &&
+      groups.every((o) => o.count <= g.count || deltaE2000(o.lab, g.lab) >= accentDistance) &&
+      !isBlend(g),
+  );
+  const kept = [...major, ...accents].slice(0, keep);
+  if (kept.length === 0) kept.push(groups[0]);
+  const counts2 = kept.map((g) => g.count);
+  for (const g of groups) {
+    if (kept.includes(g)) continue;
+    let bi = 0, bd = Infinity;
+    kept.forEach((k2, i) => {
+      const d = deltaE2000(k2.lab, g.lab);
+      if (d < bd) { bd = d; bi = i; }
+    });
+    counts2[bi] += g.count;
+  }
+  const order = kept.map((g, i) => ({ g, count: counts2[i] })).sort((x, y) => y.count - x.count);
+  groups = order.map((o) => ({ ...o.g, count: o.count }));
 
-  // Whole percentages of the kept pixels that sum to exactly 100 (largest remainder).
-  const keptTotal = groups.reduce((s, g) => s + g.count, 0);
-  const raw = groups.map((g) => (g.count / keptTotal) * 100);
+  // Whole percentages of the image that sum to exactly 100 (largest remainder).
+  const raw = groups.map((g) => (g.count / n) * 100);
   const pcts = raw.map(Math.floor);
   let left = 100 - pcts.reduce((s, v) => s + v, 0);
   raw
