@@ -113,6 +113,33 @@ html {
   transform: scale(0.97);
 }
 
+/* ───────────── Palette reveal ─────────────
+   Rare, once per result: rows rise in with a 50ms stagger (ease-out, 260ms),
+   then each bar grows from the left. transform/opacity only. */
+.palette-row {
+  animation: palette-in 260ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 40ms);
+}
+.palette-bar {
+  transform-origin: left center;
+  animation: bar-grow 420ms var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 50ms + 140ms);
+}
+@keyframes palette-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@keyframes bar-grow {
+  from { transform: scaleX(0); }
+}
+
+/* Copy / download confirmation: in from below, quick. */
+.toast {
+  animation: toast-in 200ms var(--ease-out);
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
 /* ───────────── Reduced motion ───────────── */
 
 @media (prefers-reduced-motion: reduce) {
@@ -123,4 +150,17 @@ html {
   .btn-press:active {
     transform: none;
   }
+  /* Keep the fade (it aids reading order), drop the movement. */
+  .palette-row {
+    animation-name: palette-fade;
+  }
+  .palette-bar {
+    animation: none;
+  }
+  .toast {
+    animation-name: palette-fade;
+  }
+}
+@keyframes palette-fade {
+  from { opacity: 0; }
 }

@@ -20,7 +20,7 @@ export default function Palette({
   colors: PaletteColor[];
   onCopy: (text: string, what: string) => void;
 }) {
-  const max = Math.max(...colors.map((c) => c.pct), 1);
+  const max = Math.max(...colors.map((c) => c.percentage), 1);
   return (
     <ol className="flex flex-col" aria-label={`${colors.length} colors, largest share first`}>
       {colors.map((c, i) => (
@@ -39,18 +39,22 @@ export default function Palette({
 
           <div className="min-w-0">
             <p className="truncate text-[18px] leading-tight font-semibold text-white">{c.name}</p>
-            <div className="mt-2 flex items-center gap-3">
-              <span className="relative h-1.5 flex-1 overflow-hidden rounded-full bg-white/8" aria-hidden="true">
-                <span
-                  className="palette-bar absolute inset-y-0 left-0 rounded-full"
-                  style={{ width: `${(c.pct / max) * 100}%`, background: c.hex }}
-                />
-              </span>
-              <span className="w-10 text-right font-mono text-[13px] font-medium text-mist">
-                <span className="sr-only">Covers </span>
-                {c.pct}%<span className="sr-only"> of the image</span>
-              </span>
-            </div>
+            {c.picked ? (
+              <p className="mt-2 font-mono text-[13px] text-mist">Picked from the image</p>
+            ) : (
+              <div className="mt-2 flex items-center gap-3">
+                <span className="relative h-1.5 flex-1 overflow-hidden rounded-[2px] bg-white/8" aria-hidden="true">
+                  <span
+                    className="palette-bar absolute inset-y-0 left-0 rounded-[2px]"
+                    style={{ width: `${(c.percentage / max) * 100}%`, background: c.hex }}
+                  />
+                </span>
+                <span className="w-10 text-right font-mono text-[13px] font-medium text-mist">
+                  <span className="sr-only">Covers </span>
+                  {c.percentage}%<span className="sr-only"> of the palette</span>
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="col-span-2 flex flex-wrap gap-1.5 sm:col-span-1 sm:col-start-2">

@@ -1,48 +1,138 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRef, useState } from "react";
 import Header from "@/components/Header";
-import DropZone, { type Picked } from "@/components/DropZone";
-import SampleWindow from "@/components/SampleWindow";
-import { IMAGE_ERRORS, ImageError, readImage } from "@/lib/image";
+import DropZone, { usePageImageInput, type Picked } from "@/components/DropZone";
+import PaletteWindow from "@/components/PaletteWindow";
+import { describe, hexToRgb, type PaletteColor } from "@/lib/colors";
+import { downloadPaletteCard } from "@/lib/export";
+import { deleteOldest, makeThumbnail, newId, readPalettes, savePalette, type SavedPalette } from "@/lib/storage";
+import { HuntProvider, useHunt } from "@/lib/store";
 
-type Busy = { name: string; preview: string; message: string; note?: string };
+/**
+ * The example shown before the user picks an image: Hue Hunt's own output for
+ * public/sample/dune.webp (Luca Zanon on Unsplash, Unsplash License).
+ */
+const SAMPLE: PaletteColor[] = (
+  [
+    ["#AAC4EB", "Sky High", 64],
+    ["#F17531", "Sea Nettle", 18],
+    ["#882D0E", "Red Shade Wash", 9],
+    ["#AF390E", "Azshara Vein", 7],
+    ["#BAADB0", "Heather Bay", 2],
+  ] as const
+).map(([hex, name, percentage]) => ({ ...describe(hexToRgb(hex)), name, percentage }));
 
-export default function Home() {
-  const [busy, setBusy] = useState<Busy | null>(null);
-  const [dragging, setDragging] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  // Each pick gets a number, so a slow earlier image can't overwrite a newer one.
-  const pickId = useRef(0);
-  const preview = useRef<string | null>(null);
-
-  useEffect(
-    () => () => {
-      if (preview.current) URL.revokeObjectURL(preview.current);
-    },
-    [],
+export default function Page() {
+  return (
+    <HuntProvider>
+      <Hunt />
+    </HuntProvider>
   );
+}
 
-  const onFile = useCallback(async ({ file, note }: Picked) => {
-    const id = ++pickId.current;
-    setError(null);
-    if (preview.current) URL.revokeObjectURL(preview.current);
-    preview.current = URL.createObjectURL(file);
-    const name = file.name || "Pasted image";
-    setBusy({ name, preview: preview.current, message: "Opening the image…", note });
+const secondary =
+  "btn-press min-h-11 flex-1 sm:flex-none rounded-[10px] border border-line-strong px-4 text-[14px] font-semibold text-white hover:border-white hover:bg-white/5";
 
-    try {
-      const bitmap = await readImage(file);
-      if (id !== pickId.current) return bitmap.close();
-      setBusy({ name, preview: preview.current, message: "Finding colors…", note });
-      // Colour extraction (lib/colors.ts in a Web Worker) takes over from here in the next step.
-      bitmap.close();
-    } catch (e) {
-      if (id !== pickId.current) return;
-      setBusy(null);
-      setError(e instanceof ImageError ? IMAGE_ERRORS[e.code] : IMAGE_ERRORS.unreadable);
+function Hunt() {
+  const { status, phase, image, palette, error, note, progress, pick, setDragging, setError, addColor, nameColor } = useHunt();
+  const onFile = ({ file, note }: Picked) => pick(file, note);
+
+  // Drag, drop and paste work on the whole page; a new image replaces the current one.
+  usePageImageInput({ onFile, onDragChange: setDragging, onError: setError });
+
+  // Saving: "Saved" belongs to the palette that was saved (adding a picked colour makes it savable again).
+  const [savedFor, setSavedFor] = useState<unknown>(null);
+  const [problem, setProblem] = useState<"full" | "unavailable" | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const pending = useRef<SavedPalette | null>(null);
+
+  const done = phase === "done" && image;
+
+  const trySave = (entry: SavedPalette) => {
+    const res = savePalette(entry);
+    if (res.ok) {
+      pending.current = null;
+      setProblem(null);
+      setSavedFor(palette);
+    } else {
+      pending.current = entry;
+      setProblem(res.reason);
     }
-  }, []);
+  };
+
+  const save = () => {
+    if (!image) return;
+    trySave({ id: newId(), createdAt: Date.now(), thumbnail: makeThumbnail(image.loaded), colors: palette, name: image.fileName });
+  };
+
+  // Storage full: remove the oldest palettes, a few at a time, until this one fits.
+  const freeRoomAndSave = () => {
+    const entry = pending.current;
+    if (!entry) return;
+    for (let left = readPalettes().length; left > 0; left = readPalettes().length) {
+      deleteOldest(Math.min(3, left));
+      if (savePalette(entry).ok) {
+        pending.current = null;
+        setProblem(null);
+        setSavedFor(palette);
+        return;
+      }
+    }
+    setProblem("unavailable");
+  };
+
+  const download = async () => {
+    if (!image) return;
+    try {
+      await downloadPaletteCard(palette, image.fileName);
+      setNotice(null);
+    } catch {
+      setNotice("Couldn't create the PNG in this browser. Copy the values instead.");
+    }
+  };
+
+  const found = palette.filter((c) => !c.picked).length;
+  const busy =
+    phase === "processing"
+      ? {
+          name: image?.fileName ?? "Opening image…",
+          preview: image?.url ?? "",
+          message: image ? `Finding colors… ${Math.round(progress)}%` : "Opening the image…",
+          note: note ?? undefined,
+        }
+      : done
+        ? {
+            name: image.fileName,
+            preview: image.url,
+            message: `${found} ${found === 1 ? "color" : "colors"} found`,
+            note: note ?? undefined,
+            actions: (
+              <>
+                {savedFor === palette ? (
+                  <Link
+                    href="/palettes/"
+                    className="btn-press inline-flex min-h-11 flex-1 sm:flex-none items-center justify-center rounded-[10px] border border-gold/70 px-4 text-[14px] font-semibold text-gold hover:border-gold hover:bg-gold/10"
+                  >
+                    Saved · My palettes
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={save}
+                    className="btn-press min-h-11 flex-1 sm:flex-none rounded-[10px] bg-gold px-4 text-[14px] font-semibold text-ink hover:bg-gold-hover"
+                  >
+                    Save palette
+                  </button>
+                )}
+                <button type="button" onClick={download} className={secondary}>
+                  Download PNG
+                </button>
+              </>
+            ),
+          }
+        : null;
 
   return (
     <>
@@ -56,15 +146,53 @@ export default function Home() {
         </p>
 
         <div className="mt-7 w-full">
-          <DropZone onFile={onFile} onDragChange={setDragging} onError={setError} busy={busy} />
-          <p role="alert" className="mt-2 min-h-6 text-[14px] text-error">
-            {error}
-          </p>
+          <DropZone onFile={onFile} busy={busy} />
+          {problem ? (
+            <div role="alert" className="mx-auto mt-2 flex max-w-[720px] flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[14px] text-error">
+              <span>
+                {problem === "full"
+                  ? "Your saved palettes have filled this browser's storage."
+                  : "This browser isn't letting Hue Hunt save (private browsing can block it). Copy the values instead."}
+              </span>
+              {problem === "full" && (
+                <>
+                  <button type="button" onClick={freeRoomAndSave} className="min-h-11 font-semibold text-white underline underline-offset-4">
+                    Delete oldest and save
+                  </button>
+                  <Link href="/palettes/" className="inline-flex min-h-11 items-center font-semibold text-white underline underline-offset-4">
+                    Manage palettes
+                  </Link>
+                </>
+              )}
+            </div>
+          ) : (
+            <p role="alert" className="mt-2 min-h-6 text-[14px] text-error">
+              {error ?? notice}
+            </p>
+          )}
         </div>
 
         {/* The window rises to the bottom of the screen; only its empty tail fades into the hills. */}
         <div className="mt-4 flex w-full flex-1 flex-col text-left [mask-image:linear-gradient(#000_calc(100%_-_88px),transparent)]">
-          <SampleWindow dragging={dragging} />
+          {done ? (
+            <PaletteWindow
+              key={image.url}
+              label={image.fileName}
+              image={{ kind: "live", loaded: image.loaded, src: image.url, alt: `Your image, ${image.fileName}` }}
+              colors={palette}
+              dragging={status === "dragging"}
+              nameColor={nameColor}
+              onAddColor={addColor}
+            />
+          ) : (
+            <PaletteWindow
+              key="example"
+              label="Example · dune.webp"
+              image={{ kind: "static", src: "/sample/dune.webp", alt: "Example photo: an orange sand dune under a blue sky", width: 800, height: 600 }}
+              colors={SAMPLE}
+              dragging={status === "dragging"}
+            />
+          )}
         </div>
       </main>
     </>

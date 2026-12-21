@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef } from "react";
-import { IMAGE_ERRORS } from "@/lib/image";
+import { useEffect, useRef, type ReactNode } from "react";
+import { ACCEPTED_TYPES, IMAGE_ERRORS } from "@/lib/image";
 
 export type Picked = {
   file: File;
@@ -11,46 +11,36 @@ export type Picked = {
 
 type Props = {
   onFile: (picked: Picked) => void;
-  /** True while a file is dragged anywhere over the page. */
-  onDragChange?: (over: boolean) => void;
-  onError?: (message: string) => void;
   /** While an image is being worked on: what to show in place of the two buttons. */
-  busy?: { name: string; preview: string; message: string; note?: string } | null;
+  busy?: { name: string; preview: string; message: string; note?: string; actions?: ReactNode } | null;
 };
 
 function hasFiles(e: DragEvent) {
   return Array.from(e.dataTransfer?.types ?? []).includes("Files");
 }
 
+type InputHandlers = {
+  onFile: (picked: Picked) => void;
+  /** True while a file is dragged anywhere over the page. */
+  onDragChange?: (over: boolean) => void;
+  onError?: (message: string) => void;
+};
+
 /**
- * Picking an image: "Choose a photo", "Take a photo" (touch devices only,
- * where the camera exists), drag and drop anywhere on the page, and paste
- * from the clipboard. A new image is always accepted, even while busy:
- * it replaces the one being worked on.
+ * Page-wide image input: drag and drop anywhere, and paste from the clipboard.
+ * Lives with the page (not the buttons) so it keeps working on the results screen.
  */
-export default function DropZone({ onFile, onDragChange, onError, busy }: Props) {
-  const pickRef = useRef<HTMLInputElement>(null);
-  const cameraRef = useRef<HTMLInputElement>(null);
-  const againRef = useRef<HTMLButtonElement>(null);
-
-  // Latest callbacks for the window listeners, without re-binding them.
-  const cb = useRef({ onFile, onDragChange, onError });
+export function usePageImageInput(handlers: InputHandlers) {
+  const cb = useRef(handlers);
   useEffect(() => {
-    cb.current = { onFile, onDragChange, onError };
+    cb.current = handlers;
   });
-
-  // Move focus to the status's own button, so it isn't left on a control that vanished.
-  const wasBusy = useRef(false);
-  useEffect(() => {
-    if (busy && !wasBusy.current) againRef.current?.focus();
-    wasBusy.current = !!busy;
-  }, [busy]);
 
   useEffect(() => {
     const take = (files: File[], source: "drop" | "paste") => {
       const images = files.filter((f) => !f.type || f.type.startsWith("image/"));
       if (images.length === 0) {
-        cb.current.onError?.(source === "paste" ? IMAGE_ERRORS.clipboard : IMAGE_ERRORS["not-image"]);
+        cb.current.onError?.(source === "paste" ? IMAGE_ERRORS.clipboard : IMAGE_ERRORS.notImage);
         return;
       }
       const note = files.length > 1 ? `Using the first of ${files.length} files.` : undefined;
@@ -110,6 +100,32 @@ export default function DropZone({ onFile, onDragChange, onError, busy }: Props)
       window.removeEventListener("paste", paste);
     };
   }, []);
+}
+
+/**
+ * Picking an image: "Choose a photo", "Take a photo" (touch devices only,
+ * where the camera exists), drag and drop anywhere on the page, and paste
+ * from the clipboard. A new image is always accepted, even while busy:
+ * it replaces the one being worked on.
+ */
+export default function DropZone({ onFile, busy }: Props) {
+  const pickRef = useRef<HTMLInputElement>(null);
+  const cameraRef = useRef<HTMLInputElement>(null);
+  const againRef = useRef<HTMLButtonElement>(null);
+
+  // Latest callbacks for the window listeners, without re-binding them.
+  const cb = useRef({ onFile });
+  useEffect(() => {
+    cb.current = { onFile };
+  });
+
+  // Move focus to the status's own button, so it isn't left on a control that vanished.
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (busy && !wasBusy.current) againRef.current?.focus();
+    wasBusy.current = !!busy;
+  }, [busy]);
+
 
   const fromInput = (input: HTMLInputElement) => {
     const files = Array.from(input.files ?? []);
@@ -120,21 +136,26 @@ export default function DropZone({ onFile, onDragChange, onError, busy }: Props)
   return (
     <div className="flex w-full flex-col items-center">
       {busy ? (
-        <div className="flex w-full max-w-[480px] items-center gap-3 rounded-[14px] border border-line bg-white/5 p-2 pr-3 text-left">
-          {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-          <img src={busy.preview} alt="" className="size-12 shrink-0 rounded-[8px] object-cover" />
-          <div className="min-w-0 flex-1" role="status" aria-live="polite">
+        <div className="flex w-full max-w-[720px] flex-wrap items-center gap-3 rounded-[14px] border border-line bg-white/5 p-2 pr-3 text-left">
+          {busy.preview ? (
+            // eslint-disable-next-line @next/next/no-img-element -- local object URL
+            <img src={busy.preview} alt="" className="size-12 shrink-0 rounded-[8px] object-cover" />
+          ) : (
+            <span aria-hidden="true" className="size-12 shrink-0 rounded-[8px] bg-white/5" />
+          )}
+          <div className="min-w-0 flex-1 basis-[calc(100%-60px)] sm:basis-0" role="status" aria-live="polite">
             <p className="truncate font-mono text-[13px] font-medium text-white">{busy.name}</p>
             <p className="text-[14px] text-mist">
               {busy.message}
               {busy.note ? ` ${busy.note}` : ""}
             </p>
           </div>
+          {busy.actions}
           <button
             ref={againRef}
             type="button"
             onClick={() => pickRef.current?.click()}
-            className="btn-press min-h-11 shrink-0 rounded-[10px] border border-line-strong px-4 text-[14px] font-semibold text-white hover:border-white hover:bg-white/5"
+            className="btn-press min-h-11 flex-1 rounded-[10px] border border-line-strong px-4 text-[14px] font-semibold text-white hover:border-white hover:bg-white/5 sm:flex-none"
           >
             Choose another
           </button>
@@ -168,7 +189,7 @@ export default function DropZone({ onFile, onDragChange, onError, busy }: Props)
       <input
         ref={pickRef}
         type="file"
-        accept="image/*"
+        accept={ACCEPTED_TYPES.join(",")}
         className="sr-only"
         tabIndex={-1}
         aria-hidden="true"
